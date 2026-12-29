@@ -20,7 +20,10 @@ function showMenu(open){
  toggle.setAttribute('aria-label',open?'Close navigation':'Open navigation');
 }
 toggle.onclick=()=>showMenu(!menuNav.classList.contains('visible'));
-document.addEventListener('click',e=>{if(!toggle.contains(e.target))showMenu(false)});
+menuNav.addEventListener('click',()=>showMenu(false));
+document.addEventListener('pointerdown',e=>{
+ if(menuNav.classList.contains('visible')&&!toggle.contains(e.target)&&!menuNav.contains(e.target))showMenu(false);
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuNav.classList.contains('visible')){showMenu(false);toggle.focus()}});
 document.addEventListener('focusin',e=>{if(!e.target.closest('header'))showMenu(false)});
 const reader=document.querySelector('#sample'),sizes=reader.querySelectorAll('.type button');
@@ -75,3 +78,30 @@ volume.addEventListener('pointermove',ev=>{
  volume.style.setProperty('--light',x*100+'%');
 });
 volume.onpointerleave=()=>['--tilt','--lift','--light'].forEach(v=>volume.style.removeProperty(v));
+
+// A horizontal swipe changes the dilemma. Keep vertical scrolling and zoom native.
+const dilemmasPanel=document.querySelector('#decisions');
+let swipe;
+dilemmasPanel.addEventListener('touchstart',event=>{
+ swipe=event.touches.length===1 ? event.touches[0] : null;
+},{passive:true});
+dilemmasPanel.addEventListener('touchend',event=>{
+ if(!swipe)return;
+ const end=event.changedTouches[0], dx=end.clientX-swipe.clientX, dy=end.clientY-swipe.clientY;
+ swipe=null;
+ if(Math.abs(dx)>Math.max(52,Math.abs(dy)*2)&&!window.getSelection()?.toString()){
+  arrows[dx<0?1:0].click();
+ }
+},{passive:true});
+dilemmasPanel.addEventListener('touchcancel',()=>{swipe=null});
+
+if('IntersectionObserver' in window){
+ const reveal=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+   if(!entry.isIntersecting)continue;
+   entry.target.classList.add('enter');
+   reveal.unobserve(entry.target);
+  }
+ });
+ document.querySelectorAll('.authors article,.stage,.end .editions').forEach(el=>reveal.observe(el));
+}
